@@ -25,6 +25,7 @@ Launched on **20 December 2026** with **0% premine, 0% ICO, and 0% dev tax**.
 
 ## Official Seed Nodes & Mining Pool
 
+- **Live Block Explorer:** [https://hashhaven.eu/explorer/hhv](https://hashhaven.eu/explorer/hhv) (JSON API: `https://hashhaven.eu/explorer/hhv/api/summary`)
 - **Public P2P Seed:** `addnode=hashhaven.eu:18767`
 - **Official 100% Non-Custodial Pool:** [https://hashhaven.eu](https://hashhaven.eu)
   - **SOLO (99/1 direct coinbase split):** `stratum+tcp://hashhaven.eu:6602`
