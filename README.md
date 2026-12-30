@@ -59,6 +59,8 @@ tar -xzf hashhaven-<version>-linux-x86_64.tar.gz
 ./hashhaven-qt   # optional GUI wallet
 ```
 
+The Linux GUI wallet uses the system X11/XCB libraries. On Debian/Ubuntu install `libxcb1`, `libxkbcommon0`, `libxkbcommon-x11-0`, `libfontconfig1`, and `libfreetype6` if they are not already present.
+
 ### Windows
 
 Extract `hashhaven-<version>-win64.zip`, then run:

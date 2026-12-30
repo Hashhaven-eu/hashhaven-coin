@@ -86,14 +86,14 @@ jobs:
 
       - name: Smoke test
         run: |
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wine64
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wine64 libxkbcommon-x11-0
           mkdir -p /tmp/hhv-smoke
           if [[ "${{ matrix.target }}" == "linux" ]]; then
             tar -xzf release/hashhaven-*-linux-x86_64.tar.gz -C /tmp/hhv-smoke
             /tmp/hhv-smoke/hashhavend --version
             /tmp/hhv-smoke/hashhaven-cli --version
             if [[ -x /tmp/hhv-smoke/hashhaven-qt ]]; then
-              /tmp/hhv-smoke/hashhaven-qt --version || true
+              QT_QPA_PLATFORM=offscreen /tmp/hhv-smoke/hashhaven-qt --version || true
             fi
           else
             unzip -q release/hashhaven-*-win64.zip -d /tmp/hhv-smoke
