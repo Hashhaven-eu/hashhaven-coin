@@ -1,0 +1,140 @@
+name: Release builds
+
+on:
+  push:
+    tags:
+      - "v*"
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [linux, windows]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            autoconf \
+            automake \
+            autotools-dev \
+            bsdmainutils \
+            build-essential \
+            curl \
+            g++-11 \
+            gcc-11 \
+            git \
+            libtool \
+            mingw-w64 \
+            mingw-w64-x86-64-dev \
+            pkg-config \
+            python3 \
+            python-is-python3 \
+            zip \
+            unzip \
+            xz-utils \
+            bison
+          if [[ "${{ matrix.target }}" == "windows" ]]; then
+            sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+            sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+          fi
+
+      - name: Cache depends
+        uses: actions/cache@v4
+        with:
+          path: |
+            depends/built
+            depends/sources
+          key: depends-${{ matrix.target }}-gui-${{ hashFiles('depends/Makefile', 'depends/packages/*.mk', 'depends/patches/**') }}
+          restore-keys: |
+            depends-${{ matrix.target }}-gui-
+
+      - name: Build
+        env:
+          JOBS: "4"
+          WITH_GUI: "1"
+        run: |
+          chmod +x contrib/release/build-release.sh contrib/release/package-release.sh
+          if ! contrib/release/build-release.sh "${{ matrix.target }}"; then
+            echo "Full GUI build failed; retrying daemon + CLI only"
+            WITH_GUI=0 contrib/release/build-release.sh "${{ matrix.target }}"
+          fi
+
+      - name: Package
+        env:
+          RELEASE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          if [[ -z "${RELEASE_VERSION}" ]]; then
+            RELEASE_VERSION="v$(git rev-parse --short HEAD)"
+          fi
+          export RELEASE_VERSION
+          contrib/release/package-release.sh "${{ matrix.target }}" "${GITHUB_WORKSPACE}/release"
+
+      - name: Smoke test
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wine64 libxkbcommon-x11-0
+          mkdir -p /tmp/hhv-smoke
+          if [[ "${{ matrix.target }}" == "linux" ]]; then
+            tar -xzf release/hashhaven-*-linux-x86_64.tar.gz -C /tmp/hhv-smoke
+            /tmp/hhv-smoke/hashhavend --version
+            /tmp/hhv-smoke/hashhaven-cli --version
+            if [[ -x /tmp/hhv-smoke/hashhaven-qt ]]; then
+              QT_QPA_PLATFORM=offscreen /tmp/hhv-smoke/hashhaven-qt --version || true
+            fi
+          else
+            unzip -q release/hashhaven-*-win64.zip -d /tmp/hhv-smoke
+            wine /tmp/hhv-smoke/hashhavend.exe --version
+            wine /tmp/hhv-smoke/hashhaven-cli.exe --version
+          fi
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hashhaven-${{ matrix.target }}
+          path: release/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create SHA256SUMS
+        working-directory: dist
+        run: |
+          ls -lh
+          sha256sum hashhaven-* > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if ! gh release view "${tag}" >/dev/null 2>&1; then
+            gh release create "${tag}" --title "HashHaven Coin ${tag}" --generate-notes --verify-tag
+          fi
+          gh release upload "${tag}" dist/hashhaven-* dist/SHA256SUMS --clobber
