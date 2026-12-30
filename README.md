@@ -31,3 +31,82 @@ Launched on **20 December 2026** with **0% premine, 0% ICO, and 0% dev tax**.
   - **SOLO (99/1 direct coinbase split):** `stratum+tcp://hashhaven.eu:6602`
   - **cbPPLNS (99/1 direct coinbase split):** `stratum+tcp://hashhaven.eu:6604`
   - **Compatible GPU Miners:** Rigel, lolMiner, WildRig-Multi, SRBMiner-MULTI, T-Rex, TeamRedMiner, HashHaven OS, HiveOS
+
+## Download
+
+Official full-node builds are published on [GitHub Releases](https://github.com/Hashhaven-eu/hashhaven-coin/releases).
+
+| Platform | Archive | Contents |
+|---|---|---|
+| Linux x86_64 | `hashhaven-<version>-linux-x86_64.tar.gz` | `hashhavend`, `hashhaven-cli`, `hashhaven-qt` (when the GUI build succeeds), `hashhaven-tx` |
+| Windows x64 | `hashhaven-<version>-win64.zip` | `hashhavend.exe`, `hashhaven-cli.exe`, `hashhaven-qt.exe` (when the GUI build succeeds), `hashhaven-tx.exe` |
+
+Each release also includes `SHA256SUMS`. Verify a download before running it:
+
+```bash
+sha256sum -c SHA256SUMS
+```
+
+The v1.0.0 Linux tarball was dynamically linked against Boost 1.71, OpenSSL 1.1, and Berkeley DB 5.3, so it does not start on current distributions without those libraries. Current release builds are produced with the in-tree `depends` system and static third-party libraries.
+
+### Linux
+
+```bash
+tar -xzf hashhaven-<version>-linux-x86_64.tar.gz
+./hashhavend --version
+./hashhavend -daemon
+./hashhaven-cli getblockchaininfo
+./hashhaven-qt   # optional GUI wallet
+```
+
+### Windows
+
+Extract `hashhaven-<version>-win64.zip`, then run:
+
+```bat
+hashhavend.exe --version
+hashhaven-qt.exe
+```
+
+To join the network if DNS seeding is unavailable:
+
+```
+addnode=hashhaven.eu:18767
+```
+
+## Build from source
+
+Release binaries are produced with the `depends` cross-compile system (the same approach used for Windows). GCC 11 is recommended on Ubuntu 24.04 so the pinned Boost/Qt/OpenSSL versions still compile.
+
+### Linux x86_64
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential libtool autotools-dev automake pkg-config \
+  bsdmainutils curl git python3 python-is-python3 bison gcc-11 g++-11
+
+./contrib/release/build-release.sh linux
+./contrib/release/package-release.sh linux
+```
+
+Artifacts are written to `release/`.
+
+A quicker developer build against system libraries is also possible; see [doc/build-ubuntu.md](doc/build-ubuntu.md). That path needs matching Boost, OpenSSL 1.1, and Berkeley DB development packages.
+
+### Windows x64 (cross-compile from Ubuntu)
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential libtool autotools-dev automake pkg-config \
+  bsdmainutils curl git python3 python-is-python3 bison zip \
+  g++-mingw-w64-x86-64 mingw-w64-x86-64-dev
+sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+
+./contrib/release/build-release.sh windows
+./contrib/release/package-release.sh windows
+```
+
+Set `WITH_GUI=0` to build only the daemon, CLI, and transaction utility.
+
+GitHub Actions builds both targets on pull requests and on `v*` tags. Tag builds upload the archives and `SHA256SUMS` to the GitHub Release.

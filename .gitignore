@@ -67,6 +67,7 @@ src/qt/test/moc*.cpp
 *.o
 *.o-*
 *.patch
+!depends/patches/**/*.patch
 *.a
 *.pb.cc
 *.pb.h
@@ -85,6 +86,7 @@ src/qt/test/moc*.cpp
 # Compilation and Qt preprocessor part
 *.qm
 Makefile
+!depends/Makefile
 neurai-qt
 Neurai-Qt.app
 
@@ -124,3 +126,15 @@ contrib/devtools/split-debug.sh
 cmake-build-debug
 
 CMakeLists.txt
+
+.gcc11-bin/
+
+# depends build trees
+depends/built/
+depends/sources/
+depends/work/
+depends/SDKs/
+depends/x86_64-*/
+depends/i686-*/
+depends/aarch64-*/
+depends/arm-*/
